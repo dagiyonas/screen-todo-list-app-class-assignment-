@@ -8,14 +8,13 @@ The add-task button opens a second screen where a task name can be entered and s
 
 ## AI use
 
-AI was used for:
+AI was used for the following parts because guidance was needed on the Flutter widgets and code structure:
 
-- Theme switching: Used to understand how `ThemeMode` changes the app between light and dark themes.
-- Navigation between the task list and add-task screens: Used to check how named routes open the second screen and return to the list.
-- Task-card animations: Used to understand how a fade-and-slide animation can be added with Flutter animation widgets.
-- Adding, completing, and deleting task state: Used to check how `setState` updates the list after each task action.
-
-This use is justified because it helped explain the Flutter widgets and code structure needed for these features.
+- Theme switching: to understand how `ThemeMode` changes the app between light and dark themes.
+- Navigation between the task list and detail screens: to check how the `/todo/new` and `/todo/:id` routes open the correct screen and handle an unknown id.
+- Task-card animations: to understand how a fade-and-slide animation can be added with Flutter animation widgets.
+- Todo details and due dates: to understand how optional notes, `showDatePicker`, and due dates are saved and displayed.
+- Adding, completing, editing, and deleting task state: to check how `setState` updates the list after each task action.
 
 ## How to run
 
