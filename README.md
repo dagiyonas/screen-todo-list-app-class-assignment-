@@ -2,7 +2,14 @@
 
 ## AI use
 
-AI assistance was used as a learning aid for the more difficult Flutter parts: theme switching, route setup, simple animations, and managing the task list state. This use helped clarify the structure and purpose of those features while keeping the app small and suitable for a beginner assignment.
+AI was used for:
+
+- Theme switching
+- Navigation between the task list and add-task screens
+- Task-card animations
+- Adding, completing, and deleting task state
+
+It was used because these Flutter features needed extra guidance on the correct widgets and code structure. This use is justified because it helped explain and check the implementation of the harder parts while keeping the project requirements clear.
 
 ## How to run
 
