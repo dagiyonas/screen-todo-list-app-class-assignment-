@@ -68,13 +68,26 @@ class _TodoAppState extends State<TodoApp> {
     setState(() => todo.isDone = value ?? false);
   }
 
-  void _deleteTodo(Todo todo) => setState(() => _todos.remove(todo));
+  int _deleteTodo(Todo todo) {
+    final index = _todos.indexOf(todo);
+    if (index == -1) return -1;
+    setState(() => _todos.removeAt(index));
+    return index;
+  }
+
+  void _restoreTodo(Todo todo, int index) {
+    final safeIndex = index < 0
+        ? 0
+        : index > _todos.length
+            ? _todos.length
+            : index;
+    setState(() => _todos.insert(safeIndex, todo));
+  }
 
   void _toggleTheme() {
     setState(() {
-      _themeMode = _themeMode == ThemeMode.light
-          ? ThemeMode.dark
-          : ThemeMode.light;
+      _themeMode =
+          _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
     });
   }
 
@@ -89,6 +102,7 @@ class _TodoAppState extends State<TodoApp> {
           onThemeChanged: _toggleTheme,
           onTodoChanged: _toggleTodo,
           onDelete: _deleteTodo,
+          onRestore: _restoreTodo,
         ),
       );
     }
@@ -146,16 +160,44 @@ class TodoListScreen extends StatelessWidget {
     required this.onThemeChanged,
     required this.onTodoChanged,
     required this.onDelete,
+    required this.onRestore,
   });
 
   final List<Todo> todos;
   final bool isDark;
   final VoidCallback onThemeChanged;
   final void Function(Todo todo, bool? value) onTodoChanged;
-  final void Function(Todo todo) onDelete;
+  final int Function(Todo todo) onDelete;
+  final void Function(Todo todo, int index) onRestore;
 
   @override
   Widget build(BuildContext context) {
+    void showUndo(Todo todo, int index) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${todo.title} deleted'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => onRestore(todo, index),
+            ),
+          ),
+        );
+    }
+
+    void deleteTodo(Todo todo) {
+      final index = onDelete(todo);
+      if (index >= 0) showUndo(todo, index);
+    }
+
+    Future<void> openDetail(Todo todo) async {
+      final result = await Navigator.pushNamed(context, '/todo/${todo.id}');
+      if (context.mounted && result is DeletedTodo) {
+        showUndo(result.todo, result.index);
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Tasks'),
@@ -205,8 +247,7 @@ class TodoListScreen extends StatelessWidget {
                   ),
                   child: Card(
                     child: ListTile(
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/todo/${todo.id}'),
+                      onTap: () => openDetail(todo),
                       leading: Checkbox(
                         value: todo.isDone,
                         onChanged: (value) => onTodoChanged(todo, value),
@@ -214,9 +255,8 @@ class TodoListScreen extends StatelessWidget {
                       title: Text(
                         todo.title,
                         style: TextStyle(
-                          decoration: todo.isDone
-                              ? TextDecoration.lineThrough
-                              : null,
+                          decoration:
+                              todo.isDone ? TextDecoration.lineThrough : null,
                         ),
                       ),
                       subtitle: todo.dueDate == null
@@ -225,7 +265,7 @@ class TodoListScreen extends StatelessWidget {
                       trailing: IconButton(
                         tooltip: 'Delete todo',
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () => onDelete(todo),
+                        onPressed: () => deleteTodo(todo),
                       ),
                     ),
                   ),
@@ -250,9 +290,8 @@ class TodoDetailScreen extends StatefulWidget {
     required String title,
     required String note,
     required DateTime? dueDate,
-  })
-  onSave;
-  final void Function(Todo todo)? onDelete;
+  }) onSave;
+  final int Function(Todo todo)? onDelete;
 
   @override
   State<TodoDetailScreen> createState() => _TodoDetailScreenState();
@@ -308,8 +347,10 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
   void _delete() {
     final todo = widget.todo;
     if (todo == null) return;
-    widget.onDelete?.call(todo);
-    Navigator.pop(context);
+    final index = widget.onDelete?.call(todo);
+    if (index != null && index >= 0) {
+      Navigator.pop(context, DeletedTodo(todo, index));
+    }
   }
 
   @override
@@ -384,6 +425,13 @@ class TodoNotFoundScreen extends StatelessWidget {
       body: const Center(child: Text('Todo not found')),
     );
   }
+}
+
+class DeletedTodo {
+  const DeletedTodo(this.todo, this.index);
+
+  final Todo todo;
+  final int index;
 }
 
 String dateText(DateTime date) {

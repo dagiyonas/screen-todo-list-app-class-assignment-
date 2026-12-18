@@ -2,7 +2,7 @@
 
 ## What it does
 
-The app opens on a task-list screen that displays all current tasks and shows how many have been completed. Each task has a checkbox to mark it as done and a delete button to remove it from the list. Completed tasks are crossed out.
+The app opens on a task-list screen that displays all current tasks and shows how many have been completed. Each task has a checkbox to mark it as done and a delete button to remove it from the list. Deleting a task shows an Undo option. Completed tasks are crossed out.
 
 The add-task button opens a second screen where a task name can be entered and saved. New tasks are added to the list when returning to the first screen. The task cards use a simple fade-and-slide animation when they appear. A button in the top bar switches between light and dark themes.
 
