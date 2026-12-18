@@ -156,8 +156,6 @@ class TodoListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completed = todos.where((todo) => todo.isDone).length;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Tasks'),
@@ -169,151 +167,225 @@ class TodoListScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pushNamed(context, '/add'),
-        icon: const Icon(Icons.add),
-        label: const Text('Add task'),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add todo',
+        onPressed: () => Navigator.pushNamed(context, '/todo/new'),
+        child: const Icon(Icons.add),
       ),
       body: todos.isEmpty
-          ? const Center(
+          ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_outline, size: 64),
-                  SizedBox(height: 12),
-                  Text('No tasks yet. Add one!'),
+                  const Icon(Icons.check_circle_outline, size: 64),
+                  const SizedBox(height: 12),
+                  const Text('No todos yet.'),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => Navigator.pushNamed(context, '/todo/new'),
+                    child: const Text('Add your first todo'),
+                  ),
                 ],
               ),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Text(
-                    '$completed of ${todos.length} completed',
-                    style: Theme.of(context).textTheme.titleMedium,
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              itemCount: todos.length,
+              itemBuilder: (context, index) {
+                final todo = todos[index];
+                return TweenAnimationBuilder<double>(
+                  duration: Duration(milliseconds: 180 + index * 60),
+                  tween: Tween(begin: 0, end: 1),
+                  builder: (context, value, child) => Opacity(
+                    opacity: value,
+                    child: Transform.translate(
+                      offset: Offset(0, 12 * (1 - value)),
+                      child: child,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 88),
-                    itemCount: todos.length,
-                    itemBuilder: (context, index) {
-                      final todo = todos[index];
-                      return TweenAnimationBuilder<double>(
-                        duration: Duration(milliseconds: 250 + index * 80),
-                        tween: Tween(begin: 0, end: 1),
-                        builder: (context, value, child) => Opacity(
-                          opacity: value,
-                          child: Transform.translate(
-                            offset: Offset(0, 16 * (1 - value)),
-                            child: child,
-                          ),
+                  child: Card(
+                    child: ListTile(
+                      onTap: () =>
+                          Navigator.pushNamed(context, '/todo/${todo.id}'),
+                      leading: Checkbox(
+                        value: todo.isDone,
+                        onChanged: (value) => onTodoChanged(todo, value),
+                      ),
+                      title: Text(
+                        todo.title,
+                        style: TextStyle(
+                          decoration: todo.isDone
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
-                        child: Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          child: ListTile(
-                            leading: Checkbox(
-                              value: todo.isDone,
-                              onChanged: (value) => onTodoChanged(todo, value),
-                            ),
-                            title: Text(
-                              todo.title,
-                              style: TextStyle(
-                                decoration: todo.isDone
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Delete task',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => onDelete(todo),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                      ),
+                      subtitle: todo.dueDate == null
+                          ? null
+                          : Text('Due ${dateText(todo.dueDate!)}'),
+                      trailing: IconButton(
+                        tooltip: 'Delete todo',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => onDelete(todo),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
     );
   }
 }
 
-class AddTodoScreen extends StatefulWidget {
-  const AddTodoScreen({super.key, required this.onAdd});
+class TodoDetailScreen extends StatefulWidget {
+  const TodoDetailScreen({
+    super.key,
+    this.todo,
+    required this.onSave,
+    this.onDelete,
+  });
 
-  final void Function(String title) onAdd;
+  final Todo? todo;
+  final void Function({
+    Todo? todo,
+    required String title,
+    required String note,
+    required DateTime? dueDate,
+  })
+  onSave;
+  final void Function(Todo todo)? onDelete;
 
   @override
-  State<AddTodoScreen> createState() => _AddTodoScreenState();
+  State<TodoDetailScreen> createState() => _TodoDetailScreenState();
 }
 
-class _AddTodoScreenState extends State<AddTodoScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _controller = TextEditingController();
+class _TodoDetailScreenState extends State<TodoDetailScreen> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _noteController;
+  DateTime? _dueDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.todo?.title ?? '');
+    _noteController = TextEditingController(text: widget.todo?.note ?? '');
+    _dueDate = widget.todo?.dueDate;
+    _titleController.addListener(_titleChanged);
+  }
+
+  void _titleChanged() => setState(() {});
 
   @override
   void dispose() {
-    _controller.dispose();
+    _titleController
+      ..removeListener(_titleChanged)
+      ..dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
-  void _saveTask() {
-    if (!_formKey.currentState!.validate()) return;
-    widget.onAdd(_controller.text.trim());
+  Future<void> _pickDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? today,
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 10),
+    );
+    if (date != null) setState(() => _dueDate = date);
+  }
+
+  void _save() {
+    if (_titleController.text.trim().isEmpty) return;
+    widget.onSave(
+      todo: widget.todo,
+      title: _titleController.text.trim(),
+      note: _noteController.text.trim(),
+      dueDate: _dueDate,
+    );
+    Navigator.pop(context);
+  }
+
+  void _delete() {
+    final todo = widget.todo;
+    if (todo == null) return;
+    widget.onDelete?.call(todo);
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isNew = widget.todo == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Add a task')),
-      body: Padding(
+      appBar: AppBar(title: Text(isNew ? 'New Todo' : 'Todo Details')),
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'What needs to be done?',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _controller,
-                autofocus: true,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _saveTask(),
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'Example: Buy groceries',
-                  labelText: 'Task name',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter a task.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _saveTask,
-                icon: const Icon(Icons.check),
-                label: const Text('Save task'),
-              ),
-            ],
+        children: [
+          TextField(
+            controller: _titleController,
+            autofocus: isNew,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              labelText: 'Title',
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _noteController,
+            minLines: 3,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              labelText: 'Note (optional)',
+            ),
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.calendar_today),
+            title: Text(
+              _dueDate == null ? 'Add due date' : dateText(_dueDate!),
+            ),
+            trailing: _dueDate == null
+                ? null
+                : IconButton(
+                    tooltip: 'Clear due date',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setState(() => _dueDate = null),
+                  ),
+            onTap: _pickDate,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _titleController.text.trim().isEmpty ? null : _save,
+            child: const Text('Save'),
+          ),
+          if (!isNew) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Delete'),
+            ),
+          ],
+        ],
       ),
     );
   }
+}
+
+class TodoNotFoundScreen extends StatelessWidget {
+  const TodoNotFoundScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Todo')),
+      body: const Center(child: Text('Todo not found')),
+    );
+  }
+}
+
+String dateText(DateTime date) {
+  return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }
