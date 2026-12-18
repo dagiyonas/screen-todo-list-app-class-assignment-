@@ -3,9 +3,18 @@ import 'package:flutter/material.dart';
 void main() => runApp(const TodoApp());
 
 class Todo {
-  Todo({required this.title, this.isDone = false});
+  Todo({
+    required this.id,
+    required this.title,
+    this.note = '',
+    this.dueDate,
+    this.isDone = false,
+  });
 
-  final String title;
+  final String id;
+  String title;
+  String note;
+  DateTime? dueDate;
   bool isDone;
 }
 
@@ -18,12 +27,42 @@ class TodoApp extends StatefulWidget {
 
 class _TodoAppState extends State<TodoApp> {
   ThemeMode _themeMode = ThemeMode.light;
+  int _nextId = 3;
   final List<Todo> _todos = [
-    Todo(title: 'Learn Flutter basics'),
-    Todo(title: 'Build my first app'),
+    Todo(id: '1', title: 'Learn Flutter basics'),
+    Todo(id: '2', title: 'Build my first app', dueDate: DateTime(2026, 12, 20)),
   ];
 
-  void _addTodo(String title) => setState(() => _todos.add(Todo(title: title)));
+  Todo? _findTodo(String id) {
+    for (final todo in _todos) {
+      if (todo.id == id) return todo;
+    }
+    return null;
+  }
+
+  void _saveTodo({
+    Todo? todo,
+    required String title,
+    required String note,
+    required DateTime? dueDate,
+  }) {
+    setState(() {
+      if (todo == null) {
+        _todos.add(
+          Todo(
+            id: (_nextId++).toString(),
+            title: title,
+            note: note,
+            dueDate: dueDate,
+          ),
+        );
+      } else {
+        todo.title = title;
+        todo.note = note;
+        todo.dueDate = dueDate;
+      }
+    });
+  }
 
   void _toggleTodo(Todo todo, bool? value) {
     setState(() => todo.isDone = value ?? false);
