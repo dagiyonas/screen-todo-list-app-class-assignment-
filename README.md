@@ -10,12 +10,12 @@ The add-task button opens a second screen where a task name can be entered and s
 
 AI was used for:
 
-- Theme switching
-- Navigation between the task list and add-task screens
-- Task-card animations
-- Adding, completing, and deleting task state
+- Theme switching: Used to understand how `ThemeMode` changes the app between light and dark themes.
+- Navigation between the task list and add-task screens: Used to check how named routes open the second screen and return to the list.
+- Task-card animations: Used to understand how a fade-and-slide animation can be added with Flutter animation widgets.
+- Adding, completing, and deleting task state: Used to check how `setState` updates the list after each task action.
 
-It was used because these Flutter features needed extra guidance on the correct widgets and code structure. This use is justified because it helped explain and check the implementation of the harder parts while keeping the project requirements clear.
+This use is justified because it helped explain the Flutter widgets and code structure needed for these features.
 
 ## How to run
 
