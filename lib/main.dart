@@ -78,6 +78,44 @@ class _TodoAppState extends State<TodoApp> {
     });
   }
 
+  Route<dynamic> _makeRoute(RouteSettings settings) {
+    final path = Uri.parse(settings.name ?? '/').pathSegments;
+
+    if (path.isEmpty) {
+      return MaterialPageRoute(
+        builder: (_) => TodoListScreen(
+          todos: _todos,
+          isDark: _themeMode == ThemeMode.dark,
+          onThemeChanged: _toggleTheme,
+          onTodoChanged: _toggleTodo,
+          onDelete: _deleteTodo,
+        ),
+      );
+    }
+
+    if (path.length == 2 && path.first == 'todo') {
+      if (path[1] == 'new') {
+        return MaterialPageRoute(
+          builder: (_) => TodoDetailScreen(onSave: _saveTodo),
+        );
+      }
+
+      final todo = _findTodo(path[1]);
+      if (todo == null) {
+        return MaterialPageRoute(builder: (_) => const TodoNotFoundScreen());
+      }
+      return MaterialPageRoute(
+        builder: (_) => TodoDetailScreen(
+          todo: todo,
+          onSave: _saveTodo,
+          onDelete: _deleteTodo,
+        ),
+      );
+    }
+
+    return MaterialPageRoute(builder: (_) => const TodoNotFoundScreen());
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -95,17 +133,7 @@ class _TodoAppState extends State<TodoApp> {
         ),
         useMaterial3: true,
       ),
-      initialRoute: '/',
-      routes: {
-        '/': (_) => TodoListScreen(
-              todos: _todos,
-              isDark: _themeMode == ThemeMode.dark,
-              onThemeChanged: _toggleTheme,
-              onTodoChanged: _toggleTodo,
-              onDelete: _deleteTodo,
-            ),
-        '/add': (_) => AddTodoScreen(onAdd: _addTodo),
-      },
+      onGenerateRoute: _makeRoute,
     );
   }
 }
