@@ -1,5 +1,9 @@
 # Todo List App
 
+## What it does
+
+This app lets users add tasks, mark tasks as completed, and delete tasks. It has a task-list screen and an add-task screen, with light and dark theme switching.
+
 ## AI use
 
 AI was used for:
